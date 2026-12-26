@@ -1,7 +1,7 @@
 const artworks = [
   {
     id: 18,
-    title: "Cowboy Takes Smoke",
+    title: "The Cowboy Takes a Smoke",
     year: 2026,
     medium: "Acrylic and Oil Stick",
     dimensions: '57.5" x 60.5"',

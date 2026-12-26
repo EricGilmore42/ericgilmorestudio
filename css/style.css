@@ -973,3 +973,131 @@ body {
   .contact-right { padding: 32px 20px 80px; }
   .contact-form  { max-width: 100%; }
 }
+
+/* ── Virtual Exhibit ── */
+.ve-stage {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  background: #1a1a1a;
+  overflow: hidden;
+}
+
+.ve-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ve-crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+.ve-crosshair.is-visible { opacity: 1; }
+
+.ve-hint {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.75);
+  background: rgba(0, 0, 0, 0.35);
+  padding: 8px 14px;
+  border-radius: 999px;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+.ve-hint.is-visible { opacity: 1; }
+
+.ve-info {
+  position: absolute;
+  bottom: 48px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  padding: 14px 22px;
+  border-radius: 6px;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+  max-width: 80vw;
+}
+.ve-info.is-visible { opacity: 1; }
+.ve-info strong {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 22px;
+  font-weight: 400;
+}
+.ve-info span {
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.ve-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+  color: #fff;
+  background: rgba(10, 10, 10, 0.75);
+  padding: 24px;
+  opacity: 1;
+  transition: opacity 0.4s ease;
+}
+.ve-overlay.is-visible { opacity: 1; pointer-events: all; }
+.ve-overlay:not(.is-visible) { opacity: 0; pointer-events: none; }
+.ve-overlay h1 {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 300;
+  font-size: clamp(32px, 6vw, 56px);
+}
+.ve-overlay p {
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.75);
+  max-width: 420px;
+}
+.ve-enter-btn {
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  color: #111;
+  background: #fff;
+  border: none;
+  padding: 14px 32px;
+  border-radius: 999px;
+  cursor: pointer;
+  margin-top: 8px;
+}
+.ve-enter-btn:hover { background: #ddd; }
+.ve-enter-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.ve-overlay-note {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
+}

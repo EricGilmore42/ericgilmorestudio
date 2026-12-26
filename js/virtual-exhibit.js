@@ -9,6 +9,13 @@ const enterBtn = document.getElementById('veEnterBtn');
 const hint = document.getElementById('veHint');
 const infoEl = document.getElementById('veInfo');
 const crosshair = document.getElementById('veCrosshair');
+const exitLink = document.getElementById('veExitLink');
+document.body.classList.add('ve-active');
+
+const MOVE_KEYS = new Set([
+  'KeyW', 'KeyA', 'KeyS', 'KeyD',
+  'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space',
+]);
 
 const pieces = (typeof artworks !== 'undefined' ? artworks : []).filter(
   (a) => (a.images && a.images.length > 0) || a.thumbnail
@@ -80,9 +87,8 @@ function resize() {
 window.addEventListener('resize', resize);
 
 // ── Lighting: dim ambient + warm work-light per painting ──
-scene.add(new THREE.AmbientLight(0x35343c, 0.7));
-const hemi = new THREE.HemisphereLight(0x3a3a42, 0x101012, 0.5);
-scene.add(hemi);
+scene.add(new THREE.AmbientLight(0x45444c, 1.6));
+scene.add(new THREE.HemisphereLight(0x4a4a54, 0x16161a, 1.4));
 
 // ── Procedural worn-concrete floor texture ──
 function makeConcreteTexture() {
@@ -200,16 +206,19 @@ function mountPainting(piece, x, z, rotationY) {
   const placeholderColor = (piece.placeholder && piece.placeholder.color) || '#999999';
   const art = new THREE.Mesh(
     new THREE.PlaneGeometry(frameWidth, frameHeight),
-    new THREE.MeshStandardMaterial({ color: placeholderColor, roughness: 0.8 })
+    new THREE.MeshBasicMaterial({ color: placeholderColor })
   );
   art.userData.piece = piece;
   group.add(art);
   paintingMeshes.push(art);
 
-  const src = piece.thumbnail || (piece.images && piece.images[0]);
+  // Prefer a raw camera photo over the thumbnail: thumbnails are often
+  // Canva "framed mockup" composites (confirmed via their file metadata),
+  // which look wrong stretched onto a true-to-scale frame.
+  const rawPhoto = (piece.images || []).find((src) => src !== piece.thumbnail);
+  const src = rawPhoto || piece.thumbnail || (piece.images && piece.images[0]);
   if (src) {
     textureLoader.load(src, (tex) => {
-      tex.magFilter = THREE.NearestFilter;
       tex.minFilter = THREE.LinearMipmapLinearFilter;
       tex.colorSpace = THREE.SRGBColorSpace;
       art.material.map = tex;
@@ -218,7 +227,7 @@ function mountPainting(piece, x, z, rotationY) {
     });
   }
 
-  const workLight = new THREE.PointLight(0xffd9a0, 1.4, 4.5, 2.2);
+  const workLight = new THREE.PointLight(0xffd9a0, 18, 5, 2);
   workLight.position.set(0, frameHeight / 2 + 0.5, 0.7);
   group.add(workLight);
 
@@ -323,6 +332,7 @@ const move = { forward: false, back: false, left: false, right: false };
 const velocity = new THREE.Vector3();
 
 function onKeyDown(e) {
+  if (MOVE_KEYS.has(e.code)) e.preventDefault();
   switch (e.code) {
     case 'KeyW': case 'ArrowUp': move.forward = true; break;
     case 'KeyS': case 'ArrowDown': move.back = true; break;
@@ -353,6 +363,7 @@ controls.addEventListener('unlock', () => {
   overlay.classList.add('is-visible');
   overlayNote.textContent = 'Paused — click to resume.';
   enterBtn.textContent = 'Click to Resume';
+  exitLink.classList.add('is-visible');
   hint.classList.remove('is-visible');
   crosshair.classList.remove('is-visible');
   infoEl.classList.remove('is-visible');

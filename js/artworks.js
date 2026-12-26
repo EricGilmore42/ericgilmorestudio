@@ -1,5 +1,22 @@
 const artworks = [
   {
+    id: 18,
+    title: "Cowboy Takes Smoke",
+    year: 2026,
+    medium: "Acrylic and Oil Stick",
+    dimensions: '57.5" x 60.5"',
+    price: 5000,
+    sold: false,
+    description: "",
+    images: [
+      "/images/cowboy-takes-smoke/cowboy-takes-smoke-header.jpg",
+      "/images/cowboy-takes-smoke/IMG_1080.jpg",
+      "/images/cowboy-takes-smoke/IMG_1081.jpg"
+    ],
+    thumbnail: "/images/cowboy-takes-smoke/cowboy-takes-smoke-header.jpg",
+    placeholder: { color: "#b0a0a8", ratio: 1.03 }
+  },
+  {
     id: 17,
     title: "Please Just Leave",
     year: 2026,

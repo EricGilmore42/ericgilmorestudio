@@ -838,8 +838,13 @@ function tryInspect() {
   openInspect(piece);
 }
 
-canvas.addEventListener('click', () => {
+// Listen on document.body, not the canvas: PointerLockControls locks
+// document.body (see its construction below), and clicks while locked
+// are delivered to the locked element itself rather than hit-tested
+// against whatever visually sits under the (hidden) cursor.
+document.body.addEventListener('click', (e) => {
   if (touchMode || !controls.isLocked) return;
+  if (e.target.closest('.ve-icon-btn')) return;
   tryInspect();
 });
 

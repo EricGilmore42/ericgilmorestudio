@@ -14,9 +14,7 @@ const pauseBtn = document.getElementById('vePauseBtn');
 const soundBtn = document.getElementById('veSoundBtn');
 const joystick = document.getElementById('veJoystick');
 const joystickKnob = document.getElementById('veJoystickKnob');
-const loadingBar = document.getElementById('veLoadingBar');
-const loadingCaption = document.getElementById('veLoadingCaption');
-const loadingCanvas = document.getElementById('veLoadingCanvas');
+const loadingRows = document.getElementById('veLoadingRows');
 document.body.classList.add('ve-active');
 
 // Coarse-pointer or no-pointer-lock devices (phones/tablets) get an
@@ -193,108 +191,49 @@ function addFloorCeiling(xMin, xMax, zMin, zMax) {
   scene.add(ceiling);
 }
 
-// ── Fun loading screen ──
-// A tiny retro "game" splatter-canvas: one paint splash pops onto a mini
-// blank canvas for every painting that finishes downloading, so by the
-// time the gallery is ready the loader itself looks like one of Eric's
-// own splatter pieces. Paired with a chunky paint-swatch progress bar
-// and rotating captions, scanlines + CRT flicker from CSS.
-const LOADING_MESSAGES = [
-  'Hanging the frames',
-  'Mixing the paint',
-  'Sweeping the floor',
-  'Dusting off the frames',
-  'Adjusting the lighting',
-  'Uncrating the shipment',
-  'Leveling the paintings',
-  'Finding an extension cord',
-  'Brewing gallery coffee',
-  'Polishing the floor',
-];
-let loadingCaptionIndex = 0;
-const loadingCaptionTimer = setInterval(() => {
-  loadingCaptionIndex = (loadingCaptionIndex + 1) % LOADING_MESSAGES.length;
-  loadingCaption.textContent = LOADING_MESSAGES[loadingCaptionIndex];
-}, 1100);
-
-const PAINT_COLORS = ['#e05a4e', '#4e8fe0', '#e0c84e', '#8a5ad6', '#4ed6a0', '#e05ac0', '#d67a2a', '#5ad6d6'];
-const BLOCK_COUNT = 20;
-const MAX_SPLASHES = 16;
-for (let i = 0; i < BLOCK_COUNT; i++) {
-  const block = document.createElement('span');
-  block.style.setProperty('--block-color', PAINT_COLORS[i % PAINT_COLORS.length]);
-  loadingBar.appendChild(block);
+// ── Loading screen ──
+// Six lines that fill in one at a time, on a fixed clock — not tied to
+// real byte-progress events, which jump around unevenly and look bad.
+// It loops until the textures are actually ready, then finishes out the
+// row it's on and reveals the Enter button.
+const LOADING_ROWS = 6;
+const ROW_FILL_MS = 260;
+for (let i = 0; i < LOADING_ROWS; i++) {
+  loadingRows.appendChild(document.createElement('span'));
 }
-const loadingBlocks = Array.from(loadingBar.children);
-
-const splashes = [];
-const loadingCtx = loadingCanvas.getContext('2d');
-const dpr = Math.min(window.devicePixelRatio || 1, 2);
-loadingCanvas.width = 240 * dpr;
-loadingCanvas.height = 140 * dpr;
-loadingCtx.scale(dpr, dpr);
-
-function addSplash() {
-  splashes.push({
-    x: 24 + Math.random() * 192,
-    y: 18 + Math.random() * 100,
-    r: 9 + Math.random() * 15,
-    color: PAINT_COLORS[Math.floor(Math.random() * PAINT_COLORS.length)],
-    drip: 8 + Math.random() * 24,
-    born: performance.now(),
-  });
-}
-
-let loaderRunning = true;
-function drawLoader() {
-  if (!loaderRunning) return;
-  requestAnimationFrame(drawLoader);
-  const now = performance.now();
-  loadingCtx.clearRect(0, 0, 240, 140);
-  loadingCtx.fillStyle = '#121214';
-  loadingCtx.fillRect(0, 0, 240, 140);
-
-  splashes.forEach((s) => {
-    const age = now - s.born;
-    const pop = Math.min(1, age / 220);
-    const scale = pop < 1 ? 1.25 - 0.25 * pop : 1; // slight overshoot "pop"
-    const r = s.r * (pop < 1 ? Math.sin(pop * Math.PI * 0.5) * scale : 1);
-    loadingCtx.globalAlpha = Math.min(1, pop + 0.15);
-    loadingCtx.fillStyle = s.color;
-    loadingCtx.beginPath();
-    loadingCtx.arc(s.x, s.y, Math.max(0, r), 0, Math.PI * 2);
-    loadingCtx.fill();
-    if (pop >= 1) {
-      loadingCtx.fillRect(s.x - r * 0.18, s.y + r * 0.6, r * 0.36, s.drip * pop);
-    }
-  });
-  loadingCtx.globalAlpha = 1;
-}
-drawLoader();
+const rowEls = Array.from(loadingRows.children);
 
 const loadingManager = new THREE.LoadingManager();
-loadingManager.onProgress = (url, loaded, total) => {
-  const pct = Math.min(1, loaded / total);
-  const filledBlocks = Math.round(pct * BLOCK_COUNT);
-  loadingBlocks.forEach((b, i) => b.classList.toggle('is-filled', i < filledBlocks));
-  const desiredSplashes = Math.round(pct * MAX_SPLASHES);
-  while (splashes.length < desiredSplashes) addSplash();
-};
-
 let assetsReady = false;
 function onAssetsReady() {
-  if (assetsReady) return;
   assetsReady = true;
-  clearInterval(loadingCaptionTimer);
-  loadingBlocks.forEach((b) => b.classList.add('is-filled'));
-  while (splashes.length < MAX_SPLASHES) addSplash();
-  overlay.classList.remove('is-loading');
-  setTimeout(() => { loaderRunning = false; }, 300);
 }
 loadingManager.onLoad = onAssetsReady;
 // Safety net: never leave a visitor stuck on the loading screen if one
 // texture stalls on a slow connection.
 setTimeout(onAssetsReady, 12000);
+
+function runLoaderCycle() {
+  rowEls.forEach((row) => { row.style.width = '0%'; });
+  let i = 0;
+  function fillNext() {
+    rowEls[i].style.width = '100%';
+    i++;
+    if (i < LOADING_ROWS) {
+      setTimeout(fillNext, ROW_FILL_MS);
+    } else {
+      setTimeout(() => {
+        if (assetsReady) {
+          overlay.classList.remove('is-loading');
+        } else {
+          runLoaderCycle();
+        }
+      }, ROW_FILL_MS);
+    }
+  }
+  fillNext();
+}
+runLoaderCycle();
 
 // ── Paintings ──
 const paintingMeshes = [];

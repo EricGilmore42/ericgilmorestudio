@@ -976,6 +976,8 @@ body {
 
 /* ── Virtual Exhibit ── */
 body.ve-active { overflow: hidden; }
+body.ve-playing .menu-btn,
+body.ve-playing .site-name-link { display: none; }
 
 .ve-stage {
   position: relative;

@@ -604,6 +604,7 @@ function showHud() {
   pauseBtn.classList.add('is-visible');
   soundBtn.classList.add('is-visible');
   if (touchMode) joystick.classList.add('is-visible');
+  document.body.classList.add('ve-playing');
 }
 function hideHud() {
   hint.classList.remove('is-visible');
@@ -611,6 +612,7 @@ function hideHud() {
   pauseBtn.classList.remove('is-visible');
   joystick.classList.remove('is-visible');
   infoEl.classList.remove('is-visible');
+  document.body.classList.remove('ve-playing');
 }
 function pauseExperience() {
   active = false;

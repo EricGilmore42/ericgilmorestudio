@@ -80,7 +80,7 @@ const artworks = [
     title: "El Paso",
     year: 2026,
     medium: "Acrylic, Oil, and Oops Paint",
-    dimensions: '36" x 50"',
+    dimensions: '50" x 36"',
     price: 800,
     sold: true,
     description: "",

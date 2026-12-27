@@ -10,6 +10,7 @@ const artworks = [
     description: "",
     images: [
       "/images/cowboy-takes-smoke/cowboy-takes-smoke-header.jpg",
+      "/images/cowboy-takes-smoke/cowboy-smoke-clean.jpg",
       "/images/cowboy-takes-smoke/IMG_1080.jpg",
       "/images/cowboy-takes-smoke/IMG_1081.jpg"
     ],
@@ -44,6 +45,7 @@ const artworks = [
     description: "",
     images: [
       "/images/tokyo-racer/tokyo-racer-header.jpg",
+      "/images/tokyo-racer/tokyo-racer-clean.jpg",
       "/images/tokyo-racer/IMG_0234.jpeg",
       "/images/tokyo-racer/IMG_0236.jpeg",
       "/images/tokyo-racer/IMG_0249.jpeg"
@@ -82,6 +84,7 @@ const artworks = [
     description: "",
     images: [
       "/images/el-paso/el_paso.PNG",
+      "/images/el-paso/el-paso-clean.jpg",
       "/images/el-paso/IMG_1894.jpeg",
       "/images/el-paso/IMG_1895.jpeg",
       "/images/el-paso/IMG_1896.jpeg"
@@ -99,7 +102,8 @@ const artworks = [
     sold: false,
     description: "",
     images: [
-      "/images/cowgirl-drawings/purple-bottom-cowgirl.jpeg"
+      "/images/cowgirl-drawings/purple-bottom-cowgirl.jpeg",
+      "/images/cowgirl-drawings/purple-bottom-cowgirl-clean.jpg"
     ],
     thumbnail: "/images/cowgirl-drawings/purple-bottom-cowgirl.jpeg",
     placeholder: { color: "#8a7ab0", ratio: 1.33 }
@@ -114,7 +118,8 @@ const artworks = [
     sold: true,
     description: "",
     images: [
-      "/images/cowgirl-drawings/pink-eye-cowgirl.jpeg"
+      "/images/cowgirl-drawings/pink-eye-cowgirl.jpeg",
+      "/images/cowgirl-drawings/pink-eye-cowgirl-clean.jpg"
     ],
     thumbnail: "/images/cowgirl-drawings/pink-eye-cowgirl.jpeg",
     placeholder: { color: "#d8c8c8", ratio: 1.33 }
@@ -130,6 +135,7 @@ const artworks = [
     description: "",
     images: [
       "/images/facing-sound-v4/facing-sound-v4.jpeg",
+      "/images/facing-sound-v4/facing-sound-v4-clean.jpg",
       "/images/facing-sound-v4/IMG_1415.jpeg",
       "/images/facing-sound-v4/IMG_1417.jpeg",
       "/images/facing-sound-v4/IMG_1418.jpeg"
@@ -148,6 +154,7 @@ const artworks = [
     description: "",
     images: [
       "/images/facing-sound-v3/facing-sound-v3-header.jpg",
+      "/images/facing-sound-v3/facing-sound-v3-clean.jpg",
       "/images/facing-sound-v3/IMG_1062.jpeg",
       "/images/facing-sound-v3/IMG_1063.jpeg",
       "/images/facing-sound-v3/IMG_1064.jpeg"
@@ -166,6 +173,7 @@ const artworks = [
     description: "",
     images: [
       "/images/facing-sound-v2/facing-sound-v2-header.jpg",
+      "/images/facing-sound-v2/facing-sound-v2-clean.jpg",
       "/images/facing-sound-v2/IMG_0529.jpeg",
       "/images/facing-sound-v2/IMG_0530.jpeg",
       "/images/facing-sound-v2/IMG_0532.jpeg",
@@ -185,6 +193,7 @@ const artworks = [
     description: "",
     images: [
       "/images/facing-sound-v1/Facing-Sound-V1-Header.jpg",
+      "/images/facing-sound-v1/facing-sound-v1-clean.jpg",
       "/images/facing-sound-v1/IMG_0281.jpeg",
       "/images/facing-sound-v1/IMG_0282.jpeg",
       "/images/facing-sound-v1/IMG_0283.jpeg",
@@ -204,6 +213,7 @@ const artworks = [
     description: "",
     images: [
       "/images/Cowgirl/Cowgirl-header.jpg",
+      "/images/Cowgirl/cowgirl-clean.jpg",
       "/images/Cowgirl/IMG_0033.jpeg",
       "/images/Cowgirl/IMG_0034.jpeg",
       "/images/Cowgirl/IMG_0035.jpeg",
@@ -223,6 +233,7 @@ const artworks = [
     description: "",
     images: [
       "/images/dragon-in-void/dragon-in-void-header.jpeg",
+      "/images/dragon-in-void/into-the-void-clean.jpg",
       "/images/dragon-in-void/IMG_9943.jpeg",
       "/images/dragon-in-void/IMG_9945.jpeg",
       "/images/dragon-in-void/IMG_9946.jpeg"
@@ -240,7 +251,8 @@ const artworks = [
     sold: false,
     description: "",
     images: [
-      "/images/pink-lepord/pink-lepord-header.jpeg"
+      "/images/pink-lepord/pink-lepord-header.jpeg",
+      "/images/pink-lepord/leopard-clean.jpg"
     ],
     thumbnail: "/images/pink-lepord/pink-lepord-header.jpeg",
     placeholder: { color: "#e8b0c0", ratio: 1 }
@@ -256,6 +268,7 @@ const artworks = [
     description: "",
     images: [
       "/images/cowboy-bang-gun/cowboy-header.jpeg",
+      "/images/cowboy-bang-gun/cowboy-clean.jpg",
       "/images/cowboy-bang-gun/IMG_9463.jpeg",
       "/images/cowboy-bang-gun/IMG_9464.jpeg",
       "/images/cowboy-bang-gun/IMG_9465.jpeg"
@@ -273,7 +286,8 @@ const artworks = [
     sold: true,
     description: "",
     images: [
-      "/images/geisha-dragon/geisha-dragon-header.jpg"
+      "/images/geisha-dragon/geisha-dragon-header.jpg",
+      "/images/geisha-dragon/taming-temptation-clean.jpg"
     ],
     thumbnail: "/images/geisha-dragon/geisha-dragon-header.jpg",
     placeholder: { color: "#c8b0a0", ratio: 1 }
@@ -289,6 +303,7 @@ const artworks = [
     description: "",
     images: [
       "/images/girl-in-night/girl-in-night-header.jpg",
+      "/images/girl-in-night/girl-in-night-clean.jpg",
       "/images/girl-in-night/IMG_9550.jpg"
     ],
     thumbnail: "/images/girl-in-night/girl-in-night-header.jpg",

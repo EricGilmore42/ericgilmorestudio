@@ -64,12 +64,20 @@
       <div class="ve-joystick-knob" id="veJoystickKnob"></div>
     </div>
 
-    <div class="ve-overlay is-visible" id="veOverlay">
+    <div class="ve-overlay is-visible is-loading" id="veOverlay">
       <h1>Virtual Exhibit</h1>
       <p>Walk through a room of paintings by Eric Gilmore.</p>
-      <button class="ve-enter-btn" id="veEnterBtn" type="button">Click to Enter</button>
-      <p class="ve-overlay-note" id="veOverlayNote"></p>
-      <a class="ve-exit-link" id="veExitLink" href="/">Exit to Home</a>
+
+      <div class="ve-loading" id="veLoading">
+        <div class="ve-loading-bar"><div class="ve-loading-fill" id="veLoadingFill"></div></div>
+        <p class="ve-loading-caption" id="veLoadingCaption">Hanging the frames…</p>
+      </div>
+
+      <div class="ve-ready-group" id="veReadyGroup">
+        <button class="ve-enter-btn" id="veEnterBtn" type="button">Click to Enter</button>
+        <p class="ve-overlay-note" id="veOverlayNote"></p>
+        <a class="ve-exit-link" id="veExitLink" href="/">Exit to Home</a>
+      </div>
     </div>
   </div>
 

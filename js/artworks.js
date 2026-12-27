@@ -235,7 +235,7 @@ const artworks = [
     description: "",
     images: [
       "/images/dragon-in-void/dragon-in-void-header.jpeg",
-      "/images/dragon-in-void/into-the-void-clean.png",
+      "/images/dragon-in-void/into-the-void-clean.jpg",
       "/images/dragon-in-void/IMG_9943.jpeg",
       "/images/dragon-in-void/IMG_9945.jpeg",
       "/images/dragon-in-void/IMG_9946.jpeg"

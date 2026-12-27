@@ -14,6 +14,8 @@ const pauseBtn = document.getElementById('vePauseBtn');
 const soundBtn = document.getElementById('veSoundBtn');
 const joystick = document.getElementById('veJoystick');
 const joystickKnob = document.getElementById('veJoystickKnob');
+const loadingFill = document.getElementById('veLoadingFill');
+const loadingCaption = document.getElementById('veLoadingCaption');
 document.body.classList.add('ve-active');
 
 // Coarse-pointer or no-pointer-lock devices (phones/tablets) get an
@@ -190,9 +192,46 @@ function addFloorCeiling(xMin, xMax, zMin, zMax) {
   scene.add(ceiling);
 }
 
+// ── Fun loading screen: a progress bar + rotating captions while every
+// painting's texture downloads, so the gallery doesn't just pop in. ──
+const LOADING_MESSAGES = [
+  'Hanging the frames…',
+  'Mixing the paint…',
+  'Sweeping the floor…',
+  'Dusting off the frames…',
+  'Adjusting the lighting…',
+  'Uncrating the shipment…',
+  'Leveling the paintings…',
+  'Finding an extension cord…',
+  'Brewing gallery coffee…',
+  'Polishing the floor…',
+];
+let loadingCaptionIndex = 0;
+const loadingCaptionTimer = setInterval(() => {
+  loadingCaptionIndex = (loadingCaptionIndex + 1) % LOADING_MESSAGES.length;
+  loadingCaption.textContent = LOADING_MESSAGES[loadingCaptionIndex];
+}, 1100);
+
+const loadingManager = new THREE.LoadingManager();
+loadingManager.onProgress = (url, loaded, total) => {
+  loadingFill.style.width = `${Math.min(100, Math.round((loaded / total) * 100))}%`;
+};
+let assetsReady = false;
+function onAssetsReady() {
+  if (assetsReady) return;
+  assetsReady = true;
+  clearInterval(loadingCaptionTimer);
+  loadingFill.style.width = '100%';
+  overlay.classList.remove('is-loading');
+}
+loadingManager.onLoad = onAssetsReady;
+// Safety net: never leave a visitor stuck on the loading screen if one
+// texture stalls on a slow connection.
+setTimeout(onAssetsReady, 12000);
+
 // ── Paintings ──
 const paintingMeshes = [];
-const textureLoader = new THREE.TextureLoader();
+const textureLoader = new THREE.TextureLoader(loadingManager);
 const canvasEdgeMaterial = new THREE.MeshStandardMaterial({ color: 0xdcd6c6, roughness: 0.95 });
 
 // Frame "moldings" to pick from — paired by contrast against the

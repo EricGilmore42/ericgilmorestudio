@@ -28,6 +28,7 @@ const artworks = [
     description: "",
     images: [
       "/images/please-just-leave/please-just-leave-header.jpg",
+      "/images/please-just-leave/please-just-leave-clean.jpg",
       "/images/please-just-leave/IMG_0473.jpeg",
       "/images/please-just-leave/IMG_0474.jpeg"
     ],
@@ -64,6 +65,7 @@ const artworks = [
     description: "",
     images: [
       "/images/internal-noise/internal-noise.JPG",
+      "/images/internal-noise/internal-noise-clean.jpg",
       "/images/internal-noise/IMG_0105.jpeg",
       "/images/internal-noise/IMG_0106.jpeg",
       "/images/internal-noise/IMG_0107.jpeg",
@@ -207,7 +209,7 @@ const artworks = [
     title: "Cowgirl",
     year: 2026,
     medium: "Acrylic and Spray Paint",
-    dimensions: '58.5” x 28.5”',
+    dimensions: '28.5” x 58.5”',
     price: 1100,
     sold: false,
     description: "",
@@ -233,7 +235,7 @@ const artworks = [
     description: "",
     images: [
       "/images/dragon-in-void/dragon-in-void-header.jpeg",
-      "/images/dragon-in-void/into-the-void-clean.jpg",
+      "/images/dragon-in-void/into-the-void-clean.png",
       "/images/dragon-in-void/IMG_9943.jpeg",
       "/images/dragon-in-void/IMG_9945.jpeg",
       "/images/dragon-in-void/IMG_9946.jpeg"

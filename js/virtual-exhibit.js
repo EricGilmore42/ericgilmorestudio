@@ -10,7 +10,16 @@ const hint = document.getElementById('veHint');
 const infoEl = document.getElementById('veInfo');
 const crosshair = document.getElementById('veCrosshair');
 const exitLink = document.getElementById('veExitLink');
+const pauseBtn = document.getElementById('vePauseBtn');
+const soundBtn = document.getElementById('veSoundBtn');
+const joystick = document.getElementById('veJoystick');
+const joystickKnob = document.getElementById('veJoystickKnob');
 document.body.classList.add('ve-active');
+
+// Coarse-pointer or no-pointer-lock devices (phones/tablets) get an
+// on-screen joystick + drag-to-look instead of mouse + pointer lock.
+const touchMode = !document.body.requestPointerLock ||
+  (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 
 const MOVE_KEYS = new Set([
   'KeyW', 'KeyA', 'KeyS', 'KeyD',
@@ -76,6 +85,7 @@ scene.fog = new THREE.Fog(0x15151a, 9, 26);
 
 const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 100);
 camera.position.set(0, EYE_HEIGHT, 0);
+camera.rotation.order = 'YXZ';
 
 function resize() {
   const w = stage.clientWidth;
@@ -118,7 +128,6 @@ const wallMaterial = new THREE.MeshStandardMaterial({ color: 0x716d64, roughness
 const ceilingMaterial = new THREE.MeshStandardMaterial({ color: 0x0f0f11, roughness: 0.95 });
 const baseboardMaterial = new THREE.MeshStandardMaterial({ color: 0x0c0c0d, roughness: 0.8 });
 const beamMaterial = new THREE.MeshStandardMaterial({ color: 0x1a1816, roughness: 0.7 });
-const frameMaterial = new THREE.MeshStandardMaterial({ color: 0x12100e, roughness: 0.6 });
 
 // ── Collision: flat list of wall line segments (gaps = no segment = walkable) ──
 const segments = [];
@@ -184,30 +193,75 @@ function addFloorCeiling(xMin, xMax, zMin, zMax) {
 // ── Paintings ──
 const paintingMeshes = [];
 const textureLoader = new THREE.TextureLoader();
+const canvasEdgeMaterial = new THREE.MeshStandardMaterial({ color: 0xdcd6c6, roughness: 0.95 });
+
+// Frame "moldings" to pick from — paired by contrast against the
+// painting's own dominant color so each piece gets a frame that sets it
+// off rather than one identical frame for the whole gallery.
+const DARK_FRAMES = [
+  { color: 0x1a1512, molding: 0.085, metalness: 0.08, roughness: 0.75 }, // dark walnut
+  { color: 0x0b0b0c, molding: 0.05, metalness: 0.35, roughness: 0.35 },  // thin black modern
+  { color: 0x2b2b2e, molding: 0.065, metalness: 0.25, roughness: 0.55 }, // graphite / steel
+];
+const LIGHT_FRAMES = [
+  { color: 0xcfc6ab, molding: 0.06, metalness: 0.05, roughness: 0.9 },  // raw whitewashed wood
+  { color: 0xb5903f, molding: 0.075, metalness: 0.65, roughness: 0.3 }, // gold leaf
+  { color: 0xcac4ba, molding: 0.05, metalness: 0.1, roughness: 0.8 },   // driftwood gray
+];
+const frameMaterialCache = new Map();
+
+function hashStr(s) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return Math.abs(h);
+}
+
+function pickFrameStyle(piece) {
+  const hex = (piece.placeholder && piece.placeholder.color) || '#999999';
+  const c = new THREE.Color(hex);
+  const lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  // Light painting → dark frame to set it off; dark painting → light frame.
+  const bucket = lum > 0.55 ? DARK_FRAMES : LIGHT_FRAMES;
+  return bucket[hashStr(piece.title || String(piece.id)) % bucket.length];
+}
+
+function frameMaterialFor(style) {
+  let mat = frameMaterialCache.get(style);
+  if (!mat) {
+    mat = new THREE.MeshStandardMaterial({
+      color: style.color,
+      metalness: style.metalness,
+      roughness: style.roughness,
+    });
+    frameMaterialCache.set(style, mat);
+  }
+  return mat;
+}
 
 function mountPainting(piece, x, z, rotationY) {
   const size = parseDimensionsInches(piece.dimensions) || DEFAULT_SIZE;
   const frameWidth = size.widthM;
   const frameHeight = size.heightM;
+  const style = pickFrameStyle(piece);
+  const moldingWidth = style.molding;
+  const canvasDepth = 0.035;
+  const frameDepth = canvasDepth + 0.035;
 
   const group = new THREE.Group();
   group.position.set(x, HANG_CENTER, z);
   group.rotation.y = rotationY;
-  group.position.x += Math.sin(rotationY) * 0.03;
-  group.position.z += Math.cos(rotationY) * 0.03;
-
-  const border = new THREE.Mesh(
-    new THREE.PlaneGeometry(frameWidth + 0.12, frameHeight + 0.12),
-    frameMaterial
-  );
-  border.position.z = -0.01;
-  group.add(border);
+  // Tiny nudge off the wall surface to avoid z-fighting with the wall mesh;
+  // the frame/canvas geometry itself supplies the real museum-style depth.
+  group.position.x += Math.sin(rotationY) * 0.005;
+  group.position.z += Math.cos(rotationY) * 0.005;
 
   const placeholderColor = (piece.placeholder && piece.placeholder.color) || '#999999';
+  const frontMaterial = new THREE.MeshBasicMaterial({ color: placeholderColor });
   const art = new THREE.Mesh(
-    new THREE.PlaneGeometry(frameWidth, frameHeight),
-    new THREE.MeshBasicMaterial({ color: placeholderColor })
+    new THREE.BoxGeometry(frameWidth, frameHeight, canvasDepth),
+    [canvasEdgeMaterial, canvasEdgeMaterial, canvasEdgeMaterial, canvasEdgeMaterial, frontMaterial, canvasEdgeMaterial]
   );
+  art.position.z = canvasDepth / 2;
   art.userData.piece = piece;
   group.add(art);
   paintingMeshes.push(art);
@@ -221,14 +275,31 @@ function mountPainting(piece, x, z, rotationY) {
     textureLoader.load(src, (tex) => {
       tex.minFilter = THREE.LinearMipmapLinearFilter;
       tex.colorSpace = THREE.SRGBColorSpace;
-      art.material.map = tex;
-      art.material.color.set(0xffffff);
-      art.material.needsUpdate = true;
+      frontMaterial.map = tex;
+      frontMaterial.color.set(0xffffff);
+      frontMaterial.needsUpdate = true;
     });
   }
 
+  // Frame molding: four bars proud of the wall, cupping the canvas like a
+  // real museum frame instead of a flat printed border.
+  const frameMat = frameMaterialFor(style);
+  const barZ = frameDepth / 2;
+  const half = moldingWidth / 2;
+  const bars = [
+    [frameWidth + moldingWidth * 2, moldingWidth, 0, frameHeight / 2 + half],
+    [frameWidth + moldingWidth * 2, moldingWidth, 0, -(frameHeight / 2 + half)],
+    [moldingWidth, frameHeight, -(frameWidth / 2 + half), 0],
+    [moldingWidth, frameHeight, frameWidth / 2 + half, 0],
+  ];
+  bars.forEach(([w, h, bx, by]) => {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, frameDepth), frameMat);
+    bar.position.set(bx, by, barZ);
+    group.add(bar);
+  });
+
   const workLight = new THREE.PointLight(0xffd9a0, 18, 5, 2);
-  workLight.position.set(0, frameHeight / 2 + 0.5, 0.7);
+  workLight.position.set(0, frameHeight / 2 + 0.5, frameDepth + 0.6);
   group.add(workLight);
 
   scene.add(group);
@@ -325,6 +396,99 @@ function buildSpoke(direction, group) {
 buildHub();
 groups.forEach((group, i) => buildSpoke(activeDirections[i], group));
 
+// ── Audio: procedural footsteps + a muffled warehouse drone ──
+// Generated entirely with the Web Audio API (no asset files) so there's
+// nothing to license/host — oscillators + filtered noise for the room
+// tone, short filtered noise bursts for footsteps.
+let audioCtx = null;
+let masterGain = null;
+let muted = false;
+const STEP_INTERVAL = 0.42;
+let stepTimer = STEP_INTERVAL;
+
+function startAmbient() {
+  const ambientGain = audioCtx.createGain();
+  ambientGain.gain.value = 0.06;
+  ambientGain.connect(masterGain);
+
+  [55, 58, 110].forEach((freq, i) => {
+    const osc = audioCtx.createOscillator();
+    osc.type = i === 2 ? 'sine' : 'sawtooth';
+    osc.frequency.value = freq;
+    const gain = audioCtx.createGain();
+    gain.gain.value = i === 2 ? 0.5 : 0.25;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 220;
+    osc.connect(filter).connect(gain).connect(ambientGain);
+    osc.start();
+  });
+
+  const bufferSize = audioCtx.sampleRate * 2;
+  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = buffer;
+  noise.loop = true;
+  const noiseFilter = audioCtx.createBiquadFilter();
+  noiseFilter.type = 'lowpass';
+  noiseFilter.frequency.value = 500;
+  const noiseGain = audioCtx.createGain();
+  noiseGain.gain.value = 0.4;
+  noise.connect(noiseFilter).connect(noiseGain).connect(ambientGain);
+  noise.start();
+
+  // Slow LFO on the noise filter cutoff for a subtle "breathing" room tone.
+  const lfo = audioCtx.createOscillator();
+  lfo.frequency.value = 0.07;
+  const lfoGain = audioCtx.createGain();
+  lfoGain.gain.value = 80;
+  lfo.connect(lfoGain).connect(noiseFilter.frequency);
+  lfo.start();
+}
+
+function initAudio() {
+  if (audioCtx) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return;
+  }
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = muted ? 0 : 0.5;
+  masterGain.connect(audioCtx.destination);
+  startAmbient();
+}
+
+function playFootstep() {
+  if (!audioCtx || muted) return;
+  const dur = 0.12;
+  const bufferSize = Math.floor(audioCtx.sampleRate * dur);
+  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    const t = i / bufferSize;
+    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 3);
+  }
+  const src = audioCtx.createBufferSource();
+  src.buffer = buffer;
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = 180 + Math.random() * 60;
+  const gain = audioCtx.createGain();
+  gain.gain.value = 0.5 + Math.random() * 0.15;
+  src.connect(filter).connect(gain).connect(masterGain);
+  src.start();
+}
+
+function setMuted(next) {
+  muted = next;
+  if (masterGain) masterGain.gain.value = muted ? 0 : 0.5;
+  soundBtn.classList.toggle('is-muted', muted);
+  soundBtn.textContent = muted ? '✕' : '♪';
+}
+soundBtn.addEventListener('click', () => setMuted(!muted));
+
 // ── Movement ──
 const controls = new PointerLockControls(camera, document.body);
 
@@ -351,23 +515,142 @@ function onKeyUp(e) {
 document.addEventListener('keydown', onKeyDown);
 document.addEventListener('keyup', onKeyUp);
 
-enterBtn.addEventListener('click', () => controls.lock());
+// ── Touch joystick (movement) ──
+const joystickVector = { x: 0, z: 0 };
+let joystickTouchId = null;
+let joystickCenter = { x: 0, y: 0 };
+const JOY_RADIUS = 45;
 
-controls.addEventListener('lock', () => {
-  overlay.classList.remove('is-visible');
+function onJoystickStart(e) {
+  const t = e.changedTouches[0];
+  joystickTouchId = t.identifier;
+  const rect = joystick.getBoundingClientRect();
+  joystickCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  e.preventDefault();
+  e.stopPropagation();
+}
+function onJoystickMove(e) {
+  for (const t of e.changedTouches) {
+    if (t.identifier !== joystickTouchId) continue;
+    let dx = t.clientX - joystickCenter.x;
+    let dy = t.clientY - joystickCenter.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > JOY_RADIUS) { dx = (dx / dist) * JOY_RADIUS; dy = (dy / dist) * JOY_RADIUS; }
+    joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    joystickVector.x = dx / JOY_RADIUS;
+    joystickVector.z = -dy / JOY_RADIUS;
+    e.preventDefault();
+  }
+}
+function onJoystickEnd(e) {
+  for (const t of e.changedTouches) {
+    if (t.identifier !== joystickTouchId) continue;
+    joystickTouchId = null;
+    joystickVector.x = 0;
+    joystickVector.z = 0;
+    joystickKnob.style.transform = 'translate(0px, 0px)';
+  }
+}
+joystick.addEventListener('touchstart', onJoystickStart, { passive: false });
+window.addEventListener('touchmove', onJoystickMove, { passive: false });
+window.addEventListener('touchend', onJoystickEnd);
+window.addEventListener('touchcancel', onJoystickEnd);
+
+// ── Touch drag-to-look (camera) ──
+let lookTouchId = null;
+let lastLookX = 0;
+let lastLookY = 0;
+const LOOK_SENSITIVITY = 0.0035;
+const PITCH_LIMIT = Math.PI / 2 - 0.01;
+
+function onStageTouchStart(e) {
+  if (controls.isLocked) return;
+  for (const t of e.changedTouches) {
+    if (t.identifier === joystickTouchId || lookTouchId !== null) continue;
+    lookTouchId = t.identifier;
+    lastLookX = t.clientX;
+    lastLookY = t.clientY;
+  }
+}
+function onStageTouchMove(e) {
+  if (!active || controls.isLocked) return;
+  for (const t of e.changedTouches) {
+    if (t.identifier !== lookTouchId) continue;
+    const dx = t.clientX - lastLookX;
+    const dy = t.clientY - lastLookY;
+    lastLookX = t.clientX;
+    lastLookY = t.clientY;
+    camera.rotation.y -= dx * LOOK_SENSITIVITY;
+    camera.rotation.x = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, camera.rotation.x - dy * LOOK_SENSITIVITY));
+    e.preventDefault();
+  }
+}
+function onStageTouchEnd(e) {
+  for (const t of e.changedTouches) {
+    if (t.identifier === lookTouchId) lookTouchId = null;
+  }
+}
+stage.addEventListener('touchstart', onStageTouchStart, { passive: true });
+stage.addEventListener('touchmove', onStageTouchMove, { passive: false });
+stage.addEventListener('touchend', onStageTouchEnd);
+stage.addEventListener('touchcancel', onStageTouchEnd);
+
+// ── Unified play/pause state (desktop pointer-lock or mobile touch) ──
+let active = false;
+
+function showHud() {
   hint.classList.add('is-visible');
   crosshair.classList.add('is-visible');
-});
-
-controls.addEventListener('unlock', () => {
-  overlay.classList.add('is-visible');
-  overlayNote.textContent = 'Paused — click to resume.';
-  enterBtn.textContent = 'Click to Resume';
-  exitLink.classList.add('is-visible');
+  pauseBtn.classList.add('is-visible');
+  soundBtn.classList.add('is-visible');
+  if (touchMode) joystick.classList.add('is-visible');
+}
+function hideHud() {
   hint.classList.remove('is-visible');
   crosshair.classList.remove('is-visible');
+  pauseBtn.classList.remove('is-visible');
+  joystick.classList.remove('is-visible');
   infoEl.classList.remove('is-visible');
+}
+function pauseExperience() {
+  active = false;
+  overlay.classList.add('is-visible');
+  overlayNote.textContent = touchMode ? 'Paused — tap to resume.' : 'Paused — click to resume.';
+  enterBtn.textContent = touchMode ? 'Tap to Resume' : 'Click to Resume';
+  exitLink.classList.add('is-visible');
+  hideHud();
+  move.forward = move.back = move.left = move.right = false;
+  joystickVector.x = joystickVector.z = 0;
+}
+
+hint.textContent = touchMode
+  ? 'Drag to look · Joystick to move · ❚❚ to pause'
+  : 'WASD to move · Mouse to look · Esc to pause';
+overlayNote.textContent = touchMode ? 'Tap Enter, then drag to look and use the joystick to walk.' : '';
+
+enterBtn.addEventListener('click', () => {
+  initAudio();
+  if (touchMode) {
+    active = true;
+    overlay.classList.remove('is-visible');
+    showHud();
+  } else {
+    controls.lock();
+  }
 });
+
+pauseBtn.addEventListener('click', () => {
+  if (touchMode) pauseExperience();
+  else controls.unlock();
+});
+
+controls.addEventListener('lock', () => {
+  active = true;
+  overlay.classList.remove('is-visible');
+  showHud();
+});
+
+controls.addEventListener('unlock', pauseExperience);
 
 // ── Circle-vs-segment collision ──
 function resolveCollisions(p) {
@@ -419,17 +702,18 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.1);
 
-  if (controls.isLocked) {
+  if (active) {
     velocity.x -= velocity.x * 8 * dt;
     velocity.z -= velocity.z * 8 * dt;
 
     const dir = new THREE.Vector3(
-      Number(move.right) - Number(move.left),
+      Number(move.right) - Number(move.left) + (touchMode ? joystickVector.x : 0),
       0,
-      Number(move.forward) - Number(move.back)
+      Number(move.forward) - Number(move.back) + (touchMode ? joystickVector.z : 0)
     );
-    const moving = dir.lengthSq() > 0;
-    if (moving) dir.normalize();
+    const len = dir.length();
+    const moving = len > 0.01;
+    if (len > 1) dir.divideScalar(len);
 
     velocity.x -= dir.x * SPEED * 8 * dt;
     velocity.z -= dir.z * SPEED * 8 * dt;
@@ -443,6 +727,16 @@ function animate() {
     bobPhase += moving ? dt * 8 : 0;
     p.y = EYE_HEIGHT + (moving ? Math.sin(bobPhase) * 0.035 : 0);
 
+    if (moving) {
+      stepTimer += dt;
+      if (stepTimer >= STEP_INTERVAL) {
+        stepTimer = 0;
+        playFootstep();
+      }
+    } else {
+      stepTimer = STEP_INTERVAL;
+    }
+
     updateInfoPanel();
   }
 
@@ -451,8 +745,3 @@ function animate() {
 
 resize();
 animate();
-
-if (!document.body.requestPointerLock) {
-  overlayNote.textContent = 'This experience needs a mouse and keyboard — best viewed on desktop.';
-  enterBtn.disabled = true;
-}

@@ -15,6 +15,13 @@ const soundBtn = document.getElementById('veSoundBtn');
 const joystick = document.getElementById('veJoystick');
 const joystickKnob = document.getElementById('veJoystickKnob');
 const loadingRows = document.getElementById('veLoadingRows');
+const inspectEl = document.getElementById('veInspect');
+const inspectImg = document.getElementById('veInspectImg');
+const inspectTitle = document.getElementById('veInspectTitle');
+const inspectMeta = document.getElementById('veInspectMeta');
+const inspectPrice = document.getElementById('veInspectPrice');
+const inspectClose = document.getElementById('veInspectClose');
+const eggMessageEl = document.getElementById('veEggMessage');
 document.body.classList.add('ve-active');
 
 // Coarse-pointer or no-pointer-lock devices (phones/tablets) get an
@@ -67,6 +74,15 @@ const numGroups = Math.min(4, Math.max(1, Math.ceil(pieces.length / 6)));
 const groups = splitEvenly(pieces, numGroups);
 const directionOrder = ['north', 'east', 'west', 'south'];
 const activeDirections = directionOrder.slice(0, numGroups);
+
+// Easter egg: click every painting in order, left room all the way to
+// the right one. Facing the hub's default spawn direction (north), west
+// is on the player's left and east is on their right.
+const EGG_DIRECTION_ORDER = ['west', 'north', 'east', 'south'];
+const eggSequence = EGG_DIRECTION_ORDER
+  .filter((d) => activeDirections.includes(d))
+  .flatMap((d) => groups[activeDirections.indexOf(d)]);
+let eggProgress = 0;
 
 const AXIS = {
   north: { axis: 'z', sign: -1 },
@@ -605,8 +621,13 @@ window.addEventListener('touchcancel', onJoystickEnd);
 let lookTouchId = null;
 let lastLookX = 0;
 let lastLookY = 0;
+let tapStartX = 0;
+let tapStartY = 0;
+let tapStartTime = 0;
 const LOOK_SENSITIVITY = 0.0035;
 const PITCH_LIMIT = Math.PI / 2 - 0.01;
+const TAP_MAX_MOVE = 12;
+const TAP_MAX_MS = 350;
 
 function onStageTouchStart(e) {
   if (controls.isLocked) return;
@@ -615,6 +636,9 @@ function onStageTouchStart(e) {
     lookTouchId = t.identifier;
     lastLookX = t.clientX;
     lastLookY = t.clientY;
+    tapStartX = t.clientX;
+    tapStartY = t.clientY;
+    tapStartTime = performance.now();
   }
 }
 function onStageTouchMove(e) {
@@ -632,7 +656,12 @@ function onStageTouchMove(e) {
 }
 function onStageTouchEnd(e) {
   for (const t of e.changedTouches) {
-    if (t.identifier === lookTouchId) lookTouchId = null;
+    if (t.identifier !== lookTouchId) continue;
+    lookTouchId = null;
+    const moved = Math.hypot(t.clientX - tapStartX, t.clientY - tapStartY);
+    if (moved < TAP_MAX_MOVE && performance.now() - tapStartTime < TAP_MAX_MS) {
+      tryInspect();
+    }
   }
 }
 stage.addEventListener('touchstart', onStageTouchStart, { passive: true });
@@ -700,7 +729,12 @@ controls.addEventListener('lock', () => {
   showHud();
 });
 
-controls.addEventListener('unlock', pauseExperience);
+controls.addEventListener('unlock', () => {
+  // Inspecting a painting deliberately releases pointer lock so the OS
+  // cursor can click the close button — don't show the pause screen too.
+  if (inspecting) return;
+  pauseExperience();
+});
 
 // ── Circle-vs-segment collision ──
 function resolveCollisions(p) {
@@ -744,6 +778,71 @@ function updateInfoPanel() {
   infoEl.classList.add('is-visible');
 }
 
+// ── Click a painting: detail view + the "watching paint dry" egg ──
+let inspecting = false;
+
+function resolveImageSrc(piece) {
+  const rawPhoto = (piece.images || []).find((src) => src !== piece.thumbnail);
+  return rawPhoto || piece.thumbnail || (piece.images && piece.images[0]) || '';
+}
+
+function openInspect(piece) {
+  inspecting = true;
+  inspectImg.src = resolveImageSrc(piece);
+  inspectImg.alt = piece.title;
+  inspectTitle.textContent = piece.title;
+  inspectMeta.textContent = [piece.year, piece.medium, piece.dimensions].filter(Boolean).join(' · ');
+  inspectPrice.textContent = piece.sold ? 'Sold' : (piece.price ? `$${piece.price.toLocaleString()}` : '');
+  inspectEl.classList.add('is-visible');
+  infoEl.classList.remove('is-visible');
+  move.forward = move.back = move.left = move.right = false;
+  joystickVector.x = joystickVector.z = 0;
+  if (!touchMode && controls.isLocked) controls.unlock();
+}
+
+function closeInspect() {
+  inspecting = false;
+  inspectEl.classList.remove('is-visible');
+  if (!touchMode && active) controls.lock();
+}
+inspectClose.addEventListener('click', closeInspect);
+inspectEl.addEventListener('click', (e) => {
+  if (e.target === inspectEl) closeInspect();
+});
+
+function revealEgg() {
+  eggMessageEl.classList.add('is-visible');
+  setTimeout(() => eggMessageEl.classList.remove('is-visible'), 4500);
+}
+
+function registerEggClick(piece) {
+  if (eggSequence[eggProgress] === piece) {
+    eggProgress++;
+    if (eggProgress === eggSequence.length) {
+      revealEgg();
+      eggProgress = 0;
+    }
+  } else {
+    eggProgress = eggSequence[0] === piece ? 1 : 0;
+  }
+}
+
+function tryInspect() {
+  if (!active || inspecting) return;
+  raycaster.setFromCamera(centerVec, camera);
+  const hits = raycaster.intersectObjects(paintingMeshes, false);
+  const hit = hits.find((h) => h.distance <= INTERACT_DISTANCE);
+  if (!hit) return;
+  const piece = hit.object.userData.piece;
+  registerEggClick(piece);
+  openInspect(piece);
+}
+
+canvas.addEventListener('click', () => {
+  if (touchMode || !controls.isLocked) return;
+  tryInspect();
+});
+
 // ── Main loop ──
 const clock = new THREE.Clock();
 let bobPhase = 0;
@@ -752,7 +851,7 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.1);
 
-  if (active) {
+  if (active && !inspecting) {
     velocity.x -= velocity.x * 8 * dt;
     velocity.z -= velocity.z * 8 * dt;
 

@@ -1136,6 +1136,88 @@ body.ve-playing .site-name-link { display: none; }
   transition: width 0.25s linear;
 }
 
+.ve-egg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.92);
+  z-index: 25;
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 300;
+  font-size: clamp(26px, 5vw, 50px);
+  color: #fff;
+  text-align: center;
+  max-width: 90vw;
+  text-shadow: 0 4px 30px rgba(0, 0, 0, 0.8);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+.ve-egg.is-visible { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+.ve-inspect {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 8, 9, 0.88);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+  padding: 24px;
+}
+.ve-inspect.is-visible { opacity: 1; pointer-events: all; }
+.ve-inspect-card {
+  position: relative;
+  display: flex;
+  gap: 28px;
+  align-items: center;
+  max-width: 880px;
+  width: 100%;
+}
+.ve-inspect-img {
+  flex: 1 1 55%;
+  max-width: 55%;
+  max-height: 72vh;
+  object-fit: contain;
+  background: #000;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+.ve-inspect-details { flex: 1 1 45%; color: #fff; }
+.ve-inspect-details h2 {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 300;
+  font-size: clamp(22px, 3vw, 34px);
+  margin-bottom: 10px;
+}
+.ve-inspect-details p {
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.7);
+  margin-bottom: 6px;
+}
+.ve-inspect-close {
+  position: absolute;
+  top: -14px;
+  right: -14px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.92);
+  color: #111;
+  font-size: 14px;
+  cursor: pointer;
+}
+@media (max-width: 700px) {
+  .ve-inspect-card { flex-direction: column; }
+  .ve-inspect-img { max-width: 100%; max-height: 42vh; }
+  .ve-inspect-details { flex: none; width: 100%; text-align: center; }
+  .ve-inspect-close { top: 6px; right: 6px; }
+}
+
 .ve-icon-btn {
   position: absolute;
   top: 18px;

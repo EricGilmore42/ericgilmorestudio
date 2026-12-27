@@ -69,8 +69,11 @@
       <p>Walk through a room of paintings by Eric Gilmore.</p>
 
       <div class="ve-loading" id="veLoading">
-        <div class="ve-loading-bar"><div class="ve-loading-fill" id="veLoadingFill"></div></div>
-        <p class="ve-loading-caption" id="veLoadingCaption">Hanging the frames…</p>
+        <div class="ve-loading-canvas-wrap">
+          <canvas class="ve-loading-canvas" id="veLoadingCanvas" width="240" height="140"></canvas>
+        </div>
+        <div class="ve-loading-bar" id="veLoadingBar"></div>
+        <p class="ve-loading-caption"><span id="veLoadingCaption">Hanging the frames</span><span class="ve-blink">_</span></p>
       </div>
 
       <div class="ve-ready-group" id="veReadyGroup">

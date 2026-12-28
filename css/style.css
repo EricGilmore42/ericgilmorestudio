@@ -254,6 +254,35 @@ body {
   font-weight: 700;
 }
 
+.artwork-hover-info {
+  color: #fff;
+  text-align: center;
+  padding: 0 24px;
+}
+
+.artwork-hover-title {
+  display: block;
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 300;
+  font-size: 24px;
+  margin-bottom: 6px;
+}
+
+.artwork-hover-meta {
+  display: block;
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.artwork-hover-meta.is-sold {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 14px;
+  color: #ddd;
+}
+
 /* ── Painting Detail Page ── */
 .site-name-link {
   position: absolute;

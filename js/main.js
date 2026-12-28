@@ -26,7 +26,8 @@ if (menuBtn && menuOverlay) {
 }
 
 // ── Gallery grid (shared by index.html and shop.html) ──
-function renderGallery(el, items, linkBuilder, soldLabel = 'Sold') {
+function renderGallery(el, items, linkBuilder, options = {}) {
+  const { soldLabel = 'Sold', hoverMode = 'price' } = options;
   items.forEach((item, index) => {
     const a = document.createElement('a');
     a.className = 'artwork-item';
@@ -61,13 +62,34 @@ function renderGallery(el, items, linkBuilder, soldLabel = 'Sold') {
     const overlay = document.createElement('div');
     overlay.className = 'artwork-hover';
 
-    const tag = document.createElement('span');
-    tag.className = item.sold ? 'artwork-price-tag is-sold' : 'artwork-price-tag';
-    tag.textContent = item.sold ? soldLabel : `$${item.price.toLocaleString()}`;
-    overlay.appendChild(tag);
+    if (hoverMode === 'info') {
+      const info = document.createElement('span');
+      info.className = 'artwork-hover-info';
+      const title = document.createElement('span');
+      title.className = 'artwork-hover-title';
+      title.textContent = item.title;
+      info.appendChild(title);
+      if (item.sold) {
+        const sold = document.createElement('span');
+        sold.className = 'artwork-hover-meta is-sold';
+        sold.textContent = soldLabel;
+        info.appendChild(sold);
+      } else {
+        const meta = document.createElement('span');
+        meta.className = 'artwork-hover-meta';
+        meta.textContent = [item.medium, item.dimensions].filter(Boolean).join(' · ');
+        info.appendChild(meta);
+      }
+      overlay.appendChild(info);
+    } else {
+      const tag = document.createElement('span');
+      tag.className = item.sold ? 'artwork-price-tag is-sold' : 'artwork-price-tag';
+      tag.textContent = item.sold ? soldLabel : `$${item.price.toLocaleString()}`;
+      overlay.appendChild(tag);
+    }
     a.appendChild(overlay);
 
-    // Mobile: first tap shows price, second tap navigates
+    // Mobile: first tap shows the hover overlay, second tap navigates
     if (window.matchMedia('(hover: none)').matches) {
       a.addEventListener('click', (e) => {
         if (!a.classList.contains('touch-active')) {
@@ -86,7 +108,7 @@ function renderGallery(el, items, linkBuilder, soldLabel = 'Sold') {
 const galleryEl = document.getElementById('gallery');
 
 if (galleryEl && typeof artworks !== 'undefined') {
-  renderGallery(galleryEl, artworks, work => `/painting/?id=${work.id}`);
+  renderGallery(galleryEl, artworks, work => `/painting/?id=${work.id}`, { hoverMode: 'info' });
 }
 
 // ── Shop galleries (shop.html) ──
@@ -99,7 +121,7 @@ if (typeof shopProducts !== 'undefined') {
       stickerGalleryEl,
       shopProducts.filter(p => p.type === 'sticker'),
       product => `/product/?id=${product.id}`,
-      'Sold Out'
+      { soldLabel: 'Sold Out' }
     );
   }
   if (printGalleryEl) {
@@ -107,7 +129,7 @@ if (typeof shopProducts !== 'undefined') {
       printGalleryEl,
       shopProducts.filter(p => p.type === 'print'),
       product => `/product/?id=${product.id}`,
-      'Sold Out'
+      { soldLabel: 'Sold Out' }
     );
   }
 }
@@ -179,10 +201,12 @@ if (paintingLayout && typeof artworks !== 'undefined') {
     });
     right.appendChild(meta);
 
-    const priceEl = document.createElement('p');
-    priceEl.className = work.sold ? 'painting-price is-sold' : 'painting-price';
-    priceEl.textContent = work.sold ? 'Sold' : `$${work.price.toLocaleString()}`;
-    right.appendChild(priceEl);
+    if (work.sold) {
+      const priceEl = document.createElement('p');
+      priceEl.className = 'painting-price is-sold';
+      priceEl.textContent = 'Sold';
+      right.appendChild(priceEl);
+    }
 
     const desc = document.createElement('div');
     desc.className = 'painting-description';

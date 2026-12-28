@@ -16,7 +16,7 @@ const joystick = document.getElementById('veJoystick');
 const joystickKnob = document.getElementById('veJoystickKnob');
 const loadingRows = document.getElementById('veLoadingRows');
 const inspectEl = document.getElementById('veInspect');
-const inspectImg = document.getElementById('veInspectImg');
+const inspectMedia = document.getElementById('veInspectMedia');
 const inspectTitle = document.getElementById('veInspectTitle');
 const inspectMeta = document.getElementById('veInspectMeta');
 const inspectPrice = document.getElementById('veInspectPrice');
@@ -781,15 +781,23 @@ function updateInfoPanel() {
 // ── Click a painting: detail view + the "watching paint dry" egg ──
 let inspecting = false;
 
-function resolveImageSrc(piece) {
-  const rawPhoto = (piece.images || []).find((src) => src !== piece.thumbnail);
-  return rawPhoto || piece.thumbnail || (piece.images && piece.images[0]) || '';
+function resolveGalleryImages(piece) {
+  const images = piece.images && piece.images.length ? piece.images : (piece.thumbnail ? [piece.thumbnail] : []);
+  // Same ordering the main painting page uses, so the modal shows the
+  // same set of detail photos — just without a full page navigation.
+  return images;
 }
 
 function openInspect(piece) {
   inspecting = true;
-  inspectImg.src = resolveImageSrc(piece);
-  inspectImg.alt = piece.title;
+  inspectMedia.innerHTML = '';
+  resolveGalleryImages(piece).forEach((src, i) => {
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = `${piece.title} — view ${i + 1}`;
+    img.loading = i === 0 ? 'eager' : 'lazy';
+    inspectMedia.appendChild(img);
+  });
   inspectTitle.textContent = piece.title;
   inspectMeta.textContent = [piece.year, piece.medium, piece.dimensions].filter(Boolean).join(' · ');
   inspectPrice.textContent = piece.sold ? 'Sold' : (piece.price ? `$${piece.price.toLocaleString()}` : '');

@@ -16,7 +16,7 @@ const joystick = document.getElementById('veJoystick');
 const joystickKnob = document.getElementById('veJoystickKnob');
 const loadingRows = document.getElementById('veLoadingRows');
 const inspectEl = document.getElementById('veInspect');
-const inspectMedia = document.getElementById('veInspectMedia');
+const inspectImg = document.getElementById('veInspectImg');
 const inspectTitle = document.getElementById('veInspectTitle');
 const inspectMeta = document.getElementById('veInspectMeta');
 const inspectPrice = document.getElementById('veInspectPrice');
@@ -76,14 +76,9 @@ const groups = splitEvenly(pieces, numGroups);
 const directionOrder = ['north', 'east', 'west', 'south'];
 const activeDirections = directionOrder.slice(0, numGroups);
 
-// Easter egg: click every painting in order, left room all the way to
-// the right one. Facing the hub's default spawn direction (north), west
-// is on the player's left and east is on their right.
-const EGG_DIRECTION_ORDER = ['west', 'north', 'east', 'south'];
-const eggSequence = EGG_DIRECTION_ORDER
-  .filter((d) => activeDirections.includes(d))
-  .flatMap((d) => groups[activeDirections.indexOf(d)]);
-let eggProgress = 0;
+// Easter egg: click every painting in the exhibit at least once in a
+// single session, in any order.
+const eggClicked = new Set();
 
 const AXIS = {
   north: { axis: 'z', sign: -1 },
@@ -786,23 +781,15 @@ function updateInfoPanel() {
 // ── Click a painting: detail view + the "watching paint dry" egg ──
 let inspecting = false;
 
-function resolveGalleryImages(piece) {
-  const images = piece.images && piece.images.length ? piece.images : (piece.thumbnail ? [piece.thumbnail] : []);
-  // Same ordering the main painting page uses, so the modal shows the
-  // same set of detail photos — just without a full page navigation.
-  return images;
+function resolveImageSrc(piece) {
+  const rawPhoto = (piece.images || []).find((src) => src !== piece.thumbnail);
+  return rawPhoto || piece.thumbnail || (piece.images && piece.images[0]) || '';
 }
 
 function openInspect(piece) {
   inspecting = true;
-  inspectMedia.innerHTML = '';
-  resolveGalleryImages(piece).forEach((src, i) => {
-    const img = document.createElement('img');
-    img.src = src;
-    img.alt = `${piece.title} — view ${i + 1}`;
-    img.loading = i === 0 ? 'eager' : 'lazy';
-    inspectMedia.appendChild(img);
-  });
+  inspectImg.src = resolveImageSrc(piece);
+  inspectImg.alt = piece.title;
   inspectTitle.textContent = piece.title;
   inspectMeta.textContent = [piece.year, piece.medium, piece.dimensions].filter(Boolean).join(' · ');
   inspectPrice.textContent = piece.sold ? 'Sold' : (piece.price ? `$${piece.price.toLocaleString()}` : '');
@@ -842,14 +829,11 @@ eggMessageEl.addEventListener('click', (e) => {
 });
 
 function registerEggClick(piece) {
-  if (eggSequence[eggProgress] === piece) {
-    eggProgress++;
-    if (eggProgress === eggSequence.length) {
-      eggProgress = 0;
-      return true;
-    }
-  } else {
-    eggProgress = eggSequence[0] === piece ? 1 : 0;
+  if (eggClicked.has(piece)) return false;
+  eggClicked.add(piece);
+  if (eggClicked.size === pieces.length) {
+    eggClicked.clear();
+    return true;
   }
   return false;
 }

@@ -22,6 +22,7 @@ const inspectMeta = document.getElementById('veInspectMeta');
 const inspectPrice = document.getElementById('veInspectPrice');
 const inspectClose = document.getElementById('veInspectClose');
 const eggMessageEl = document.getElementById('veEggMessage');
+const eggCloseBtn = document.getElementById('veEggClose');
 document.body.classList.add('ve-active');
 
 // Coarse-pointer or no-pointer-lock devices (phones/tablets) get an
@@ -397,8 +398,12 @@ function buildHub() {
 // ── Spoke room (corridor off one hub wall) ──
 function buildSpoke(direction, group) {
   const { axis, sign } = AXIS[direction];
-  const leftItems = group.filter((_, i) => i % 2 === 0);
-  const rightItems = group.filter((_, i) => i % 2 === 1);
+  // Walk the left wall start-to-end, then the right wall start-to-end —
+  // a straight line through the room rather than zigzagging between
+  // walls at every step — so the egg sequence reads the same way.
+  const splitAt = Math.ceil(group.length / 2);
+  const leftItems = group.slice(0, splitAt);
+  const rightItems = group.slice(splitAt);
   const perSideMax = Math.max(leftItems.length, rightItems.length, 1);
   const depth = Math.max(6, perSideMax * SPACING_ALONG + 2);
 
@@ -819,20 +824,34 @@ inspectEl.addEventListener('click', (e) => {
 });
 
 function revealEgg() {
+  inspecting = true;
   eggMessageEl.classList.add('is-visible');
-  setTimeout(() => eggMessageEl.classList.remove('is-visible'), 4500);
+  move.forward = move.back = move.left = move.right = false;
+  joystickVector.x = joystickVector.z = 0;
+  if (!touchMode && controls.isLocked) controls.unlock();
 }
+
+function closeEgg() {
+  inspecting = false;
+  eggMessageEl.classList.remove('is-visible');
+  if (!touchMode && active) controls.lock();
+}
+eggCloseBtn.addEventListener('click', closeEgg);
+eggMessageEl.addEventListener('click', (e) => {
+  if (e.target === eggMessageEl) closeEgg();
+});
 
 function registerEggClick(piece) {
   if (eggSequence[eggProgress] === piece) {
     eggProgress++;
     if (eggProgress === eggSequence.length) {
-      revealEgg();
       eggProgress = 0;
+      return true;
     }
   } else {
     eggProgress = eggSequence[0] === piece ? 1 : 0;
   }
+  return false;
 }
 
 function tryInspect() {
@@ -842,8 +861,13 @@ function tryInspect() {
   const hit = hits.find((h) => h.distance <= INTERACT_DISTANCE);
   if (!hit) return;
   const piece = hit.object.userData.piece;
-  registerEggClick(piece);
-  openInspect(piece);
+  // Completing the sequence shows the egg popup instead of the normal
+  // painting detail view for that final click.
+  if (registerEggClick(piece)) {
+    revealEgg();
+  } else {
+    openInspect(piece);
+  }
 }
 
 // Listen on document.body, not the canvas: PointerLockControls locks
